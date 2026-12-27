@@ -29,7 +29,7 @@ export const COWBOY = cowboy('buck');
 export class Sim {
   // role: what the one local player is ('none' = just an office for the menu). players: [{ pid, name, cast, hunter }] for an online match.
   constructor({ role = 'none', npcs, hiders = RULES.hiders, seed = Date.now(), players = null, extras = {}, size, cast, hunterCast } = {}) {
-    if (players) { role = 'party'; hiders = Math.max(1, hiders, players.length - 1); }
+    if (players) { role = 'party'; hiders = Math.max(1, players.length - 1); } // online every mole and the hunter is a real person; only the staff are played by the computer
     if (npcs === undefined) npcs = staffFor(hiders + 1);
     this.world = arguments[0]?.world || new World(size || (role === 'none' ? 's' : sizeFor(hiders + 1))); this.radii = RADII[this.world.size]; this.matchTime = this.radii.length * RULES.period;
     this.r = rng(seed); this.t = 0; this.events = []; this.later = []; this.over = null; this.role = role; this.fx = extras; this.peels = []; this.dark = 0; this.jailTaken = [];
@@ -57,8 +57,12 @@ export class Sim {
     if (this.fx.lights && role !== 'none') for (const t of powerCuts(this.r, this.matchTime)) this.after(t, () => { this.dark = this.t + DARK; this.emit('dark'); });
   }
   rarest() { const n = CAST.map(k => this.chars.filter(c => c.cast === k).length), m = Math.min(...n); return this.r.pick(CAST.filter((_, i) => n[i] === m)); }
-  seat(c, p) { c.isPlayer = c.remote = true; c.pid = p.pid; c.name = p.name; }
-  unseat(c) { c.isPlayer = c.remote = false; c.pid = null; c.claim = null; c.mx = c.mz = 0; c.gun = false; c.brain = newBrain(this.r); c.brain.next = this.t + 20; } // somebody left: a bot carries on for them
+  seat(c, p) { c.isPlayer = c.remote = true; c.posing = false; c.pid = p.pid; c.name = p.name; }
+  unseat(c) { c.isPlayer = c.remote = false; c.pid = null; c.claim = null; c.mx = c.mz = 0; c.gun = false; c.posing = true; } // the line dropped: they stand still until they are back. No bot ever plays for them
+  retire(c) { // gone for good
+    if (this.over) return; this.emit('left', { who: c.name }); if (c === this.hunter) return this.end('hiders', 'left');
+    if (c.state === 'jailed') c.state = 'dead'; else this.hurt(c, 9999, 'left');
+  }
   randomSpot() { let p; do p = this.world.pos(this.r.pick(this.world.cells)); while (Math.hypot(p.x, p.z) > this.radii[0]); return p; }
   spawn(role) {
     const r = this.r, p = this.randomSpot();
@@ -139,7 +143,7 @@ export class Sim {
   check(cause) {
     if (this.over || !this.hunter) return;
     if (!this.alive(this.hunter)) return this.end('hiders', cause);
-    if (!this.hidersLeft().length) return this.end('hunter', 'all');
+    if (!this.hidersLeft().length) return this.end('hunter', cause === 'left' ? 'left' : 'all');
     if (this.role === 'hider' && this.player && !this.alive(this.player) && !(this.fx.jailbreak && this.player.state === 'jailed')) this.end('hunter', cause);
   }
   end(winner, why) { if (!this.over) { this.over = { winner, why, t: this.t }; this.emit('over', this.over); } }

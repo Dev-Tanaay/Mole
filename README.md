@@ -14,7 +14,7 @@ Open http://localhost:5177. Nothing to install: it needs only Node.js (built and
 2. Press **Play with friends**, type a name and press **Create a room**. You get a 6-character code.
 3. Press **Copy invite** and send the link to your friends. It opens the game with the code already filled in, so they only type a name and press Join.
 4. In the room everyone can change their name, chat, and choose **Mole** or **Hunter**, then a character. There is only one hunter seat. If nobody takes it, the player who has hunted least is drawn. The seat opens up again after every match.
-5. The host presses **Start**. A team poster shows everybody for a few seconds while the match loads: moles see each other's characters, the hunter sees only shadows with names. If you start alone as a mole, a bot is the hunter. After a match the host can press **Next round**.
+5. The host presses **Start**. A team poster shows everybody for a few seconds while the match loads: moles see each other's characters, the hunter sees only shadows with names. The hunter and all moles are real players, so you need at least two people; the computer only plays the staff. Somebody whose connection drops stands still for up to 25 seconds, and is out if they don't come back. For bots, use **Quick play**. After a match the host can press **Next round**.
 
 Windows may ask whether Node.js may use the network the first time. Allow it on private networks, or friends can't connect.
 

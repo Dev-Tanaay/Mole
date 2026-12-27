@@ -103,7 +103,7 @@ function screens() {
   if (document.activeElement !== myName) myName.value = me()?.name || ''; myName.disabled = room.playing;
   $('#people').replaceChildren(...room.players.map(p => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = p.name + (p.host ? ' (host)' : '') + (p.on ? '' : ' (reconnecting)'); b.textContent = p.id === room.hunter ? 'Hunter' : ''; li.className = (p.id === myId ? 'me' : '') + (p.on ? '' : ' off'); li.append(a, b); return li; }));
   const boss = room.players.find(p => p.id === room.hunter); for (const b of $$('#sides button')) { const h = b.dataset.role === 'hunter', on = h === (room.hunter === myId); b.setAttribute('aria-pressed', on); b.disabled = room.playing || (h && !!boss && boss.id !== myId); b.lastChild.textContent = !h ? '' : !boss ? 'Free' : boss.id === myId ? 'You' : boss.name; }
-  $('#go').hidden = !host; $('#go').disabled = room.playing; if (!host) $('#waiting').textContent = room.playing ? 'A match is running. You join the next one.' : 'Waiting for the host to start.'; else $('#waiting').textContent = boss ? '' : room.players.length > 1 ? 'No hunter yet. Start now and one of you is drawn.' : 'You’re alone, so a bot will be the hunter.';
+  $('#go').hidden = !host; const crew = room.players.filter(p => p.on).length; $('#go').disabled = room.playing || crew < 2; if (!host) $('#waiting').textContent = room.playing ? 'A match is running. You join the next one.' : 'Waiting for the host to start.'; else $('#waiting').textContent = crew < 2 ? 'Send the invite to at least one friend to start.' : boss ? '' : 'No hunter yet. Start now and one of you is drawn.';
 }
 show();
 if (CODE.test(location.hash.slice(1))) { const c = location.hash.slice(1); $('#code').value = c; page = 'friends'; screens(); let seat = {}; try { seat = JSON.parse(sessionStorage.getItem('mole.seat')) || {}; } catch {} if (cleanName(nameBox.value)) enter({ t: 'join', code: c, token: seat.code === c ? seat.token : undefined }); else { note('You’re invited! Type your name, then press Join.'); nameBox.focus(); } }
@@ -156,6 +156,7 @@ function events() {
     if (e.type === 'buzz' && mine) { hud.feed('Coffee rush! You run faster.', 'good'); snd.play('ding'); } if (e.type === 'dance') { if (e.lead) snd.play('dance', e.x, e.z); }
     if (e.type === 'pick') { snd.play('pick', e.x, e.z); if (role === 'hunter') hud.feed('Somebody is at the cell door!', 'bad'); } if (e.type === 'jailbreak') { snd.play('cell'); burst(e.x, 1, e.z, 40, ['#e3b23c', '#58b8ff', '#e2574c'], 4); hud.feed(mine ? 'You sprang them!' : 'Jailbreak! The cell is empty.', role === 'hunter' ? 'bad' : 'good'); if (mine) cheer('Jailbreak'); }
     if (e.type === 'last') { snd.play('bell'); hud.title(mine ? 'You are the last mole' : e.who ? `Only ${e.who} is left` : 'One mole left', mine ? 'It’s all on you' : role === 'hunter' ? 'Finish it' : ''); }
+    if (e.type === 'left' && e.who) hud.feed(`${e.who} left the match.`);
     if (e.type === 'stab') snd.play('stab', e.x, e.z);
     if (e.type === 'assassin' && mine) cheer('Assassinated');
     if (e.type === 'stabfail') { if (mine) flee = 3; if (role === 'hunter') hud.feed('Someone just tried to assassinate you!', 'bad'); else if (mine) hud.feed('He turned around! Run!', 'bad'); }

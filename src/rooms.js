@@ -44,7 +44,7 @@ export class Rooms {
 }
 
 export class Room {
-  constructor(hub, code) { this.hub = hub; this.code = code; this.players = []; this.extras = cleanExtras({}); this.hunter = null; this.bots = true; this.sim = null; this.round = 0; this.last = hub.now(); }
+  constructor(hub, code) { this.hub = hub; this.code = code; this.players = []; this.extras = cleanExtras({}); this.hunter = null; this.sim = null; this.round = 0; this.last = hub.now(); }
   join(me, m) {
     const name = this.unique(m.name);
     const p = { id: this.nid = (this.nid || 0) + 1, token: randomUUID(), name, cast: castById(m.cast)?.id || CAST[0].id, cast2: HUNTERS.some(h => h.id === m.cast2) ? m.cast2 : 'buck', points: 0, wins: 0, hunts: 0, me, on: true, char: null }; me.room = this; me.p = p; this.players.push(p);
@@ -56,7 +56,7 @@ export class Room {
     p.on = false; p.gone = this.hub.now(); if (this.sim && p.char) this.sim.unseat(p.char);
     if (left || !this.sim) this.remove(p); else this.lobby();
   }
-  remove(p) { this.players = this.players.filter(o => o !== p); if (!this.players.some(o => o.on)) { if (!this.players.length) this.hub.rooms.delete(this.code); return; } if (p.host) { p.host = false; (this.players.find(o => o.on) || this.players[0]).host = true; } this.lobby(); }
+  remove(p) { if (this.sim && p.char) { this.sim.retire(p.char); p.char = null; } this.players = this.players.filter(o => o !== p); if (!this.players.some(o => o.on)) { if (!this.players.length) this.hub.rooms.delete(this.code); return; } if (p.host) { p.host = false; (this.players.find(o => o.on) || this.players[0]).host = true; } this.lobby(); }
   send(p, m) { if (p.on) p.me.sock.send(typeof m === 'string' ? m : JSON.stringify(m)); }
   all(m) { const s = JSON.stringify(m); for (const p of this.players) this.send(p, s); }
   lobby() { this.all({ t: 'room', code: this.code, hunter: this.seat()?.id ?? null, playing: this.busy, round: this.round, players: this.players.map(p => ({ id: p.id, name: p.name, host: !!p.host, on: p.on, points: p.points, wins: p.wins, cast2: p.cast2 })) }); } // characters stay secret on purpose
@@ -68,7 +68,7 @@ export class Room {
     }
     if (m.t === 'name' && !this.busy) { if (cleanName(m.name)) p.name = this.unique(m.name, p); return this.lobby(); }
     if (m.t === 'chat') return this.chat(p, m.text);
-    if (m.t === 'start' && p.host && !this.busy) { if (this.sim) this.finish(); return this.start(p); } // after a match the host can go straight on
+    if (m.t === 'start' && p.host && !this.busy) { if (this.sim) { this.finish(); if (this.players.filter(o => o.on).length < 2) { this.all({ t: 'back' }); this.lobby(); } } return this.start(p); } // after a match the host can go straight on
     if (this.sim && p.char && p.char.pid === p.id) { if (m.t === 'i') this.input(p, m); else if (m.t === 'a') this.act(p, m); }
   }
   seat() { return this.players.find(p => p.id === this.hunter && p.on) || null; }
@@ -79,21 +79,21 @@ export class Room {
   get busy() { return !!this.sim && !this.ended; } // once a match is decided the room is open again, even while the results are still up
   finish() { this.sim = null; this.ended = this.introAt = 0; for (const p of this.players) p.char = null; }
   start(by) {
-    const on = this.players.filter(p => p.on); if (on.length < 2 && !this.bots) return this.send(by, { t: 'no', why: 'You need at least one friend.' });
-    const some = on.length > 1 ? on.filter(p => p.id !== this.last_) : on, few = Math.min(...some.map(p => p.hunts)), l = some.filter(p => p.hunts === few), h = this.seat() || (on.length > 1 ? l[randomInt(l.length)] : null); if (h) { this.last_ = h.id; h.hunts++; } // alone and not a hunter: a bot hunts you. Otherwise, nobody took the seat: draw whoever hunted least, never the same person twice running
-    const sim = this.sim = new Sim({ players: on.map(p => ({ pid: p.id, name: p.name, cast: p.cast, cast2: p.cast2, hunter: p === h })), hiders: this.bots ? Math.max(3, on.length - (h ? 1 : 0)) : on.length - 1, seed: randomInt(2 ** 31), extras: this.extras });
+    const on = this.players.filter(p => p.on); if (on.length < 2) return this.send(by, { t: 'no', why: 'You need at least one friend to start.' });
+    const some = on.filter(p => p.id !== this.last_), few = Math.min(...some.map(p => p.hunts)), l = some.filter(p => p.hunts === few), h = this.seat() || l[randomInt(l.length)]; this.last_ = h.id; h.hunts++; // nobody took the seat: draw whoever hunted least, never the same person twice running
+    const sim = this.sim = new Sim({ players: on.map(p => ({ pid: p.id, name: p.name, cast: p.cast, cast2: p.cast2, hunter: p === h })), seed: randomInt(2 ** 31), extras: this.extras });
     for (const p of this.players) p.char = sim.chars.find(c => c.pid === p.id) || null;
     this.round++; this.acc = 0; this.last = this.hub.now(); this.tick = this.sent = this.slow = 0; this.lanes = {}; this.ev = []; this.hist = []; this.ended = 0; this.tally = new Map(); this.told = false; this.shooter = null; this.introAt = this.hub.intro ? this.last + this.hub.intro : 0; for (const p of on) this.introAt ? this.poster(p) : this.begin(p); this.lobby(); this.hub.wake();
   }
   // The team poster before a match. Moles see each other as they are; the hunter only gets shadows with names
   poster(p) {
-    const s = this.sim, me = p.char; if (!me) return; let n = 0; const mole = me.role === 'hider', crew = [s.hunter, ...s.chars.filter(c => c.role === 'hider').sort((a, b) => (a.pid || 99) - (b.pid || 99))].map(c => ({ n: c.name || 'Bot ' + ++n, r: c.role, me: c === me, look: mole || c.role === 'hunter' ? { id: c.look.id, top: c.look.top } : null }));
+    const s = this.sim, me = p.char; if (!me) return; const mole = me.role === 'hider', crew = [s.hunter, ...s.chars.filter(c => c.role === 'hider').sort((a, b) => (a.pid || 99) - (b.pid || 99))].map(c => ({ n: c.name, r: c.role, me: c === me, look: mole || c.role === 'hunter' ? { id: c.look.id, top: c.look.top } : null }));
     this.send(p, { t: 'poster', ms: Math.max(0, Math.round(this.introAt - this.hub.now())), of: this.hub.intro, round: this.round, role: me.role, crew });
   }
   // Each player is told only what their side may know. A hunter's browser never learns who the moles are.
   begin(p) {
     const s = this.sim, me = p.char; if (!me) return; p.lane = null; p.ev = []; const mole = me.role === 'hider';
-    this.send(p, { t: 'start', size: s.world.size, me: me.id, role: me.role, extras: s.fx, at: s.t, hiders: s.chars.filter(c => c.role === 'hider').length, chars: s.chars.map(c => ({ r: c.role === 'hunter' ? 'hunter' : c === me ? me.role : mole && c.role === 'hider' ? 'hider' : 'staff', n: c.role === 'hunter' || (mole && c.role === 'hider') ? c.name || 'Bot ' + (s.chars.filter(o => !o.name && o.id <= c.id && o.role !== 'npc').length) : null, l: { id: c.look.id, top: c.look.top, shirt: c.look.shirt, tie: c.look.tie }, x: Math.round(c.x * 100) / 100, z: Math.round(c.z * 100) / 100 })) });
+    this.send(p, { t: 'start', size: s.world.size, me: me.id, role: me.role, extras: s.fx, at: s.t, hiders: s.chars.filter(c => c.role === 'hider').length, chars: s.chars.map(c => ({ r: c.role === 'hunter' ? 'hunter' : c === me ? me.role : mole && c.role === 'hider' ? 'hider' : 'staff', n: c.role === 'hunter' || (mole && c.role === 'hider') ? c.name : null, l: { id: c.look.id, top: c.look.top, shirt: c.look.shirt, tie: c.look.tie }, x: Math.round(c.x * 100) / 100, z: Math.round(c.z * 100) / 100 })) });
   }
   input(p, m) {
     const c = p.char, v = m.d; if (!Array.isArray(v) || v.length < 9) return; const ep = v[0], x = num(v[1], -60, 60), z = num(v[2], -60, 60), yaw = num(v[3], -1e4, 1e4), aim = num(v[4], -1e4, 1e4), mx = num(v[5], -1, 1), mz = num(v[6], -1, 1); if ([x, z, yaw, aim, mx, mz].includes(null)) return;
