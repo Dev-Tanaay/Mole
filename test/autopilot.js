@@ -1,0 +1,16 @@
+// Paste into the browser console on localhost to let a tab play by itself with real key presses. For testing only.
+window.autopilot = (goal = 'win', shim = true) => {
+  if (shim && !window.shimmed) { window.shimmed = true; window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16); mole.frame(performance.now()); }
+  const down = new Set(), log = window.log = [], key = (c, on) => { if (on === down.has(c)) return; on ? down.add(c) : down.delete(c); document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c, bubbles: true })); }, tap = c => { document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); };
+  let route = [], at = 0, last = '', n = 0; window.onerror = m => log.push('ERROR ' + m); window.onunhandledrejection = e => log.push('ERROR ' + e.reason);
+  clearInterval(window.pilot); window.pilot = setInterval(() => { try {
+    const s = mole.sim, p = s.player; n++; const note = v => { if (v !== last) { last = v; log.push(Math.round(s.t) + ': ' + v); } }; if (mole.mode !== 'play' || !p) { for (const c of [...down]) key(c, false); return note(mole.mode); }
+    if (s.over) { key('KeyW', false); return note('over ' + s.over.winner + ' ' + s.over.why); } note(p.state + (p.carry ? ' carrying' : '') + (p.gun ? ' gun' : ''));
+    const acts = mole.actions().list.map(a => a.key + (a.label ? ' ' + a.label : '')); window.seen = Object.assign(window.seen || {}, Object.fromEntries(acts.map(a => [a, 1])));
+    if (p.state === 'carried') { if (goal !== 'jail') tap('Space'); return; } if (s.role === 'hider') localStorage.setItem('mole.prey', p.id); else if (s.online) window.prey = +localStorage.getItem('mole.prey'); if (p.state === 'use' && goal === 'steal') return key('KeyW', false); if (p.state === 'jailed') return key('KeyW', false); if (p.state === 'dead') { key('KeyW', true); mole.cam.yaw += .03; if (n % 40 === 0) tap('KeyQ'); return; }
+    let to; if (s.role === 'hunter') { to = p.carry ? { x: 0, z: 3.4 } : s.chars[window.prey ?? -1]; if (!to || !p.carry && (to.state === 'jailed' || to.state === 'dead')) to = s.chars.find(c => c !== p && c.state === 'free'); }
+    else to = goal === 'rescue' ? { x: 0, z: 3.2 } : goal === 'steal' && s.secrets[0] ? { x: s.secrets[0].ax, z: s.secrets[0].az } : goal === 'stab' ? { x: s.hunter.x - Math.sin(s.hunter.yaw) * .8, z: s.hunter.z - Math.cos(s.hunter.yaw) * .8 } : p; if (!to) return;
+    if (n % 8 === 1 || !route.length) { route = s.world.path(p.x, p.z, to.x, to.z) || []; at = 0; } while (route[at] && Math.hypot(route[at].x - p.x, route[at].z - p.z) < .35) at++; const w = route[at] || to, d = Math.hypot(to.x - p.x, to.z - p.z); mole.cam.yaw = Math.atan2(w.x - p.x, w.z - p.z); key('KeyW', d > .6); key('ShiftLeft', d > 3);
+    if (n % 6 === 0) { if (s.role === 'hunter') { if (!p.carry && acts.includes('Space Lasso')) { mole.cam.yaw = Math.atan2(to.x - p.x, to.z - p.z); tap('Space'); } else if (d < 1.6) tap('Space'); } else { if (goal === 'stab') tap('Space'); if (acts.some(a => /^Space (Steal|Free|Take)/.test(a))) tap('Space'); if (n % 150 === 0) tap('KeyC'); if (n % 200 === 0 && goal === 'win') tap('KeyF'); } }
+  } catch (e) { log.push('ERROR ' + e.stack); } }, 50);
+};

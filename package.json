@@ -1,0 +1,9 @@
+{
+  "name": "mole",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22 <25" },
+  "description": "Hide among the office workers, or hunt the ones who don't belong.",
+  "scripts": { "start": "node server.mjs", "test": "node --test test/unit.test.mjs test/rules.test.mjs test/net.test.mjs", "balance": "node test/simulate.mjs" }
+}

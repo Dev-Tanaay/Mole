@@ -1,0 +1,22 @@
+# Private settings: never upload these
+.env
+.env.*
+*.pem
+*.key
+
+# Claude's files and notes
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.mcp.json
+memory.md
+
+# Leftovers from tools and the computer
+node_modules/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

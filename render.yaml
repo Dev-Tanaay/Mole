@@ -1,0 +1,10 @@
+# Lets anyone play from anywhere, on Render's free plan. No database, nothing to install.
+services:
+  - type: web
+    name: mole
+    runtime: node
+    plan: free
+    region: singapore # closest to India. Can't be changed later
+    buildCommand: node --version
+    startCommand: node server.mjs
+    healthCheckPath: /awake

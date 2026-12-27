@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mole</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d2430'/><circle cx='16' cy='17' r='8' fill='%23e3b23c'/><circle cx='16' cy='17' r='3' fill='%231d2430'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="bubbles"></div>
+<div id="hud" hidden>
+  <div id="hurt"></div><div id="blue"></div>
+  <div id="cross"><i></i></div>
+  <div id="ear"><svg viewBox="-100 -100 200 200"><path d="M-26 -84 A88 88 0 0 1 26 -84" fill="none" stroke="#e3b23c" stroke-width="5" stroke-linecap="round"/><text y="-66" text-anchor="middle">whistle</text></svg></div>
+  <div id="clock"><b id="secs">20</b><span id="clocktext">until the area shrinks</span></div>
+  <div id="map"><canvas width="336" height="240"></canvas><span id="ping"></span></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="status"><div id="who"></div><div class="bar"><i id="hp"></i></div><div id="count"></div></div>
+  <div id="title"></div><div id="cheer"></div>
+  <div id="prompt"></div><div id="hold"><span></span><div class="bar"><i></i></div></div>
+  <div id="keys"></div>
+</div>
+<div id="names"></div>
+<div id="poster" hidden><div id="tags"></div><div id="credits"><b>Mole</b><p id="yourrole"></p><p id="billing"></p><div class="bar"><i id="loading"></i></div></div></div>
+<main id="menu">
+  <div id="shade"></div>
+  <h1>Mole</h1>
+  <section id="home" class="page">
+    <button id="quick" class="hero gold">Quick play</button>
+    <button id="friendsbtn" class="hero">Play with friends</button>
+    <nav><button data-open="how">How to play</button></nav>
+  </section>
+  <section id="solo" class="page" hidden>
+    <h2>Play as</h2>
+    <button class="hero gold" data-side="hider">Mole<span id="asmole"></span></button>
+    <button class="hero" data-side="hunter">Hunter<span id="ashunter"></span></button>
+    <button class="hero" data-side="any">Surprise me</button>
+    <nav><button data-back>Back</button></nav>
+  </section>
+  <section id="friends" class="page" hidden>
+    <h2>Play with friends</h2>
+    <input id="name" aria-label="Your name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Your name">
+    <button id="create" class="hero gold">Create a room</button>
+    <form id="joinform"><input id="code" aria-label="Room code" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Room code"><button class="hero">Join</button></form>
+    <p id="neterr" role="alert"></p>
+    <nav><button data-back>Back</button></nav>
+  </section>
+  <section id="lobby" class="page" hidden>
+    <div class="codebox"><b id="roomcode"></b><button id="copy">Copy invite</button></div>
+    <p id="where"></p>
+    <label class="field">Your name <input id="myname" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <ul id="people"></ul>
+    <div id="sides"><button data-role="mole">Mole<span></span></button><button data-role="hunter">Hunter<span></span></button></div>
+    <button id="go" class="hero gold">Start</button>
+    <p id="waiting"></p>
+    <form id="chat"><div id="said" aria-live="polite"></div><input id="say" aria-label="Message to your friends" maxlength="90" autocomplete="off" placeholder="Say something"></form>
+    <nav><button id="leave">Leave</button></nav>
+  </section>
+  <section id="stage" hidden><button id="prev" aria-label="Previous character">‹</button><div><h2 id="cname"></h2><p id="cside"></p></div><button id="next" aria-label="Next character">›</button></section>
+</main>
+<section id="how" class="sheet wide" hidden><h2>How to play</h2><div class="two"><div><h3>Mole</h3><p>Blend in with the staff: walk, work, chat, dance. Hold Shift to run, but running looks suspicious. Press H next to a desk to duck behind it. Creep up behind the cowboy and press Space to end it, or simply outlast the clock.</p></div><div><h3>Hunter</h3><p>Watch who behaves oddly and listen for whistles. Shoot moles, or grab them and carry them to the cell. You can hide behind furniture with H too. Hurting real staff costs you health.</p></div></div><p>Every 20 seconds the area shrinks and each mole whistles. The blue wall is solid. Staff often look exactly like somebody’s character, so a familiar face proves nothing. The lights can go out at any moment.</p><button data-close>Got it</button></section>
+<section id="settings" class="sheet" hidden><h2>Options</h2><label class="field">Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><p>If the game ever stutters, choose Low. It never lowers itself.</p><div class="stack"><button id="sound" class="plain">Sound: on</button></div><button data-close>Done</button></section>
+<section id="pause" class="sheet" hidden><h2>Paused</h2><p>Moles can hold Shift to run. You also run by yourself when you’re in danger.</p><button id="resume">Resume</button><button id="quit" class="plain">Leave match</button><button data-open="settings" class="plain">Options</button></section>
+<section id="end" class="sheet" hidden><h2></h2><p></p><button id="next-round" hidden>Next round</button><button id="again">Play again</button><button id="tomenu" class="plain">Main menu</button></section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
