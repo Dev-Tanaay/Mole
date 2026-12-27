@@ -11,8 +11,8 @@ Open http://localhost:5177. Nothing to install: it needs only Node.js (built and
 ## Play with friends on the same Wi-Fi
 
 1. One person runs `npm start` and opens the game. That computer is the host and must stay on.
-2. Press **Play with friends**, type a name and press **Create a room**. You get a 6-character code and an address such as `192.168.1.20:5177`.
-3. Friends open that address, press **Play with friends**, type a name and the code, and press Join. **Copy invite** gives a link with the code already in it.
+2. Press **Play with friends**, type a name and press **Create a room**. You get a 6-character code.
+3. Press **Copy invite** and send the link to your friends. It opens the game with the code already filled in, so they only type a name and press Join.
 4. In the room everyone can change their name, chat, and choose **Mole** or **Hunter**, then a character. There is only one hunter seat. If nobody takes it, the player who has hunted least is drawn. The seat opens up again after every match.
 5. The host presses **Start**. A team poster shows everybody for a few seconds while the match loads: moles see each other's characters, the hunter sees only shadows with names. If you start alone as a mole, a bot is the hunter. After a match the host can press **Next round**.
 
